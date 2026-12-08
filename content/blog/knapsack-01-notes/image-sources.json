@@ -1,0 +1,13 @@
+{
+  "cover.png": {
+    "kind": "ai_generated_illustration",
+    "created": "2026-12-08",
+    "prompt_summary": "Soft pastel cartoon: open backpack, items of different sizes, coins, a robot with a notebook, empty grid on paper; no text",
+    "modified": "resized to 1024x576 PNG"
+  },
+  "dp-table.png": {
+    "kind": "generated_diagram",
+    "created": "2026-12-08",
+    "notes": "2D dp table for 0-1 knapsack example with 3 items (w,v)=(2,3),(3,4),(4,5) and capacity 5; row0/col0 init gray, answer dp[3][5]=7 orange"
+  }
+}
