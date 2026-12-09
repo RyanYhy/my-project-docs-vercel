@@ -3,7 +3,7 @@ title: An Attempt at a Vibe Knowledge Video
 linkTitle: A Vibe Knowledge Video
 description: "An attempt to make a vibe-style video of Quoit Design, and what Grok bot, Opus, and a more specific script each changed."
 date: 2026-11-01
-lastmod: 2026-11-03
+lastmod: 2026-12-09
 draft: false
 tags: [Study Notes, Video, Quoit Design]
 ---
@@ -66,6 +66,10 @@ Auto mode does not label which model ran. This is a fairly complex job, so it wo
 
 ## This Cut on Bilibili {#later}
 
-Added on November 3: this cut is on Bilibili. The player stays on this page. The link under it opens Bilibili. It is not on Douyin yet, and the view counts are not written down here.
+Added on November 3: this cut is on Bilibili. The player stays on this page. The link under it opens Bilibili.
+
+Added on December 9: it is on Douyin now too. Because the Hangzhou Dianzi University location was tagged, it felt like there was some extra push in the feed. As of December 9, Douyin had 2700+ views, 50+ likes, and 5 favorites. Bilibili barely got any traffic, with fewer than 100 views.
+
+Looks like living off AI video-making is not as easy as people online make it sound. You still need a stroke of luck, the kind of sudden traffic that just falls into your lap.
 
 {{< bilibili id="BV1qc4P6GEt6" cid="43271260874" aid="117547500307998" >}}

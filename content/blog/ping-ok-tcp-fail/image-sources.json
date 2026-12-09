@@ -1,0 +1,18 @@
+{
+  "cover.png": {
+    "kind": "ai_generated_illustration",
+    "created": "2026-12-09",
+    "prompt_summary": "Soft pastel cover titled 远程 Ubuntu 网络诊断, SYN out and broken SYN-ACK return, labels ICMP 通 / TCP 不通",
+    "modified": "resized to 1024x576 PNG"
+  },
+  "tcp-handshake.png": {
+    "kind": "ai_generated_illustration",
+    "created": "2026-12-09",
+    "notes": "Client/Server three-way handshake; explanatory footer kept in caption only"
+  },
+  "diagnose-flow.png": {
+    "kind": "ai_generated_illustration",
+    "created": "2026-12-09",
+    "notes": "Wide compact diagnosis flowchart (~1277x533); CGNAT recovery note kept in caption only"
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "cover.png": {
+    "kind": "ai_generated_illustration",
+    "created": "2026-12-09",
+    "prompt_summary": "Soft pastel three-panel cover labeled ping / Traceroute / NC with Chinese subtitle 连通·路径·端口",
+    "modified": "resized to 1024x576 PNG"
+  },
+  "tools-flow.png": {
+    "kind": "ai_generated_illustration",
+    "created": "2026-12-09",
+    "notes": "Three-card flow ping → Traceroute → NC; bottom summary text cropped out and kept in markdown caption only"
+  }
+}
