@@ -12,3 +12,4 @@ tmp
 node_modules/
 go.work
 go.work.sum
+preview/
