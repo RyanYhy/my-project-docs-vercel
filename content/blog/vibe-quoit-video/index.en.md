@@ -1,46 +1,49 @@
 ---
 title: An Attempt at a Vibe Knowledge Video
 linkTitle: A Vibe Knowledge Video
-description: "An attempt to make a vibe-style video of Quoit Design, and what Grok bot, Opus, and a more specific script each changed."
+description: "An attempt to turn Quoit Design into a vibe-style explainer video, tracking real costs, rendering time, prompt specificity, and traffic after publishing."
 date: 2026-11-01
-lastmod: 2026-12-09
+lastmod: 2026-12-11
 draft: false
 tags: [Study Notes, Video, Quoit Design]
 ---
 
-After finishing [Quoit Design](../quoit-design-closest-pair/) on October 30, I wanted to turn it into a vibe-style explainer video. Videos of that kind have been everywhere lately. I already had a Cursor Premium subscription. The idea came from hearing that Grok bot in it can call Opus 5.5, and that Opus 5.5 looks better than the others for video built from generated code. I had also heard that one video costs about 5 to 6 yuan. I wanted to see two things with this problem: how far the result has got, and whether it gets any traffic once it is posted.
+Code-generated “vibe” knowledge videos have been everywhere lately, with people online claiming you can make one with Opus 5.5 for just 5 to 6 yuan. After finishing [Quoit Design](../quoit-design-closest-pair/) on October 30, I tried turning that problem into one myself to test two things: how good the output actually looks, and whether it gets any traffic once posted.
 
-I have not subscribed to Claude. From what I had learned, its bans and limits on users in China are strict, and I did not want the account banned. So I did not open that subscription. I started with the Grok bot I was already using.
-
-The video is not finished. Only stage 1 and stage 2 are done, 1 minute 12 seconds in total. This note only records the models, the cost, and the picture changes as of November 1.
+I planned a 14-stage script and stopped after stage 2 (1 minute 12 seconds total). **The real numbers looked nothing like the rumor**: calling Opus 5.5 directly cost 10 yuan before the first 10 seconds were even done; switching setups still took 30 to 40 minutes per 10 seconds and burned over 40% of a weekly Cursor allowance on two stages; and once posted on Bilibili, it got fewer than 100 views.
 
 ![Filming a Quoit Design vibe video in front of a neon voxel stall](cover.png)
-{caption="The script, the ten seconds, and the stack of coins stayed separate parts of this trial"}
 
-## The Standing Brief {#brief}
+## Starting With a Brief, Then Hitting Models and Cost {#cost}
 
-For this kind of video I start by giving the model the same four instructions.
+Before generating anything, I wrote down four standing requirements to hand to the model every time:
 
-1. Set the format. Make it in Remotion, 1920×1080, 30 frames per second, 16:9 landscape. No voiceover. Chinese subtitles carry the points. The music is We Never, a track that has been everywhere lately.
-2. Hit the beats. Analyze the music first, measure the beats per minute, and list the time of every downbeat. Every picture change lands on a downbeat.
-3. Add sound effects. Every key action gets a sound, synthesized in code. The timbre is an instrument that fits whatever the picture is emphasizing.
-4. Show a test cut. Make the first 10 seconds for me to look at. After I confirm it, continue one segment at a time, and redo only the segment that is not good enough.
+1. **Format**: build in Remotion, 1920×1080, 30 fps, 16:9 landscape; no voiceover, Chinese subtitles carrying the explanation, backed by the track We Never.
+2. **Beat sync**: measure the song's BPM first, list the timestamp of every downbeat, and land every visual change on a downbeat.
+3. **Sound effects**: pair each key action with a code-synthesized sound effect using an instrument timbre that fits the visual focus.
+4. **10-second test cut**: render only the opening 10 seconds first; after I approve it, proceed segment by segment and redo whichever segment falls short.
 
-## What the Grok Bot Video Was Like {#grok-bot}
+Tool-wise, I already had a Cursor Premium subscription. I had not subscribed to Claude directly because its bans and restrictions on users in China are strict and I did not want to risk losing the account. Hearing that Cursor's Grok bot could route to Opus 5.5, I started there.
 
-The clip I made for a classmate at the start was a project introduction, not this algorithm explainer, and it looked all right. When I later made the algorithm explainer, the quality came out very poor, and I still don't know why. That result was certainly not from Opus 5.5. It was worse than what I got on my own computer with Cursor's auto mode.
+That hit a wall immediately. An earlier project introduction I made for a classmate with Grok bot looked decent, but when I switched to this algorithm explainer, the quality collapsed—there was no way it came from Opus 5.5, and it looked worse than running Cursor's auto mode locally.
 
-## Opus Had Spent Ten Yuan Before Ten Seconds Were Done {#opus-cost}
+To see what real Opus 5.5 could do, I called it inside Claude Code through a relay with a detailed shot-by-shot script. Before that first 10-second cut was even finished, the bill had already hit 10 yuan. Finishing the whole video at that rate would blow far past the 5 to 6 yuan rumor, so I stopped using it for the full piece.
 
-I changed route: through a relay, I called Opus 5.5 inside Claude Code. The four instructions above are the standing brief. The version I gave Opus was written shot by shot, and that original text is not in my notes, so I am not reconstructing it here.
+## Switching to the Cursor API: Cheaper per Call, Still Slow and Token-Heavy {#time-and-quota}
 
-On one 10-second segment, Opus 5.5 had already cost 10 yuan before the segment was finished. Finishing the whole video at that price would be well above the 5 to 6 yuan I had heard, so I did not keep the whole video on Opus 5.5.
+Dropping pay-per-token calls, I stayed in Claude Code and switched to the API provided by Cursor in auto mode. Auto mode does not label which model runs underneath, though for a fairly complex task like this it generally routes to its strongest in-house model, Grok 4.7 high.
 
-## A Vague Note Does Not Change the Shot {#prompt}
+That kept direct cash spend down, but the hidden costs surfaced right away. Even with a clear script, producing roughly 10 seconds of animation—from reading the brief to writing code and rendering—took **at least 30 to 40 minutes, sometimes longer**.
 
-I then stayed in Claude Code and continued with the auto mode of the API provided by Cursor. The first cut went through about four or five revisions. A change usually landed closer to what I wanted only after the picture was described specifically.
+Token usage was just as steep. Out of 14 planned stages, finishing just stage 1 and stage 2 (1 minute 12 seconds) consumed more than 40% of a week's Cursor allowance. Video generation eats quota fast.
 
-The opening felt empty and plain. Sending that impression back did not fix it. After I gave Gemini 4 Argon the same description together with the frame, it returned a list of concrete changes. Generating from that list made the opening much clearer. The Chinese prompt I actually used is below.
+## Fixing the Visuals Meant Turning Impressions Into Shot Parameters {#prompt}
+
+The first cut went through four or five revisions. The clearest takeaway from that loop was simple: **vague feedback does not move the model toward what you want.**
+
+The first opening felt empty and plain, and sending those words back did not fix it. Once I gave Gemini 4 Argon that impression together with the rendered frame, it broke “too plain” into five concrete Three.js adjustments: **PBR materials (replacing flat colors), emissive bloom, local lighting with depth fog, tilt-shift depth of field, and a focal grid for the upcoming algorithm animation**.
+
+Generating from that spec made the opening dramatically clearer. Here is the exact Chinese prompt I fed back, just to show how specific the instructions needed to be:
 
 ```text
 将当前扁平的 3D 场景升级为具有真实物理光影和景深质感的 3D 体素微缩景观（Lego Brick / MagicaVoxel 渲染风格），具体修改要求如下：
@@ -56,20 +59,15 @@ The opening felt empty and plain. Sending that impression back did not fix it. A
 - 地面套圈区强化：将摊位前方的矩形地毯改为带有发光网格刻度线的 3D 赛博电子地垫，为后续“地面生成玩具点集”的算法动画留出高亮视觉中心。
 ```
 
-## Ten Seconds Took Half an Hour or More {#time}
+## After Publishing: Traffic Poured Cold Water on the Rest {#result}
 
-A clear script did not make the wait short. About 10 seconds of demo, from reading the request through writing the code to rendering the video, took at least 30 to 40 minutes, sometimes longer. The version that came out of that wait looked all right to me.
+Visually, the final version of those first two stages looked acceptable to me. I uploaded it to Bilibili on November 3 and later posted it on Douyin as well.
 
-Those two stages already add up to 1 minute 12 seconds. The script is planned as 14 stages, and these two alone used more than 40% of a week's Cursor allowance. Making the video does spend a lot of tokens.
+By December 9, the split between the two platforms was stark:
 
-Auto mode does not label which model ran. This is a fairly complex job, so it would generally call the strongest in-house model, Grok 4.7 high.
+- **Bilibili**: practically no organic reach, fewer than 100 views.
+- **Douyin**: 2700+ views, 50+ likes, and 5 favorites—likely helped by tagging Hangzhou Dianzi University as the location, which seemed to trigger extra local feed distribution.
 
-## This Cut on Bilibili {#later}
-
-Added on November 3: this cut is on Bilibili. The player stays on this page. The link under it opens Bilibili.
-
-Added on December 9: it is on Douyin now too. Because the Hangzhou Dianzi University location was tagged, it felt like there was some extra push in the feed. As of December 9, Douyin had 2700+ views, 50+ likes, and 5 favorites. Bilibili barely got any traffic, with fewer than 100 views.
-
-Looks like living off AI video-making is not as easy as people online make it sound. You still need a stroke of luck, the kind of sudden traffic that just falls into your lap.
+Going back to the two questions I started with: the visuals can pass, but only at the price of heavy token burn, half an hour or more per 10 seconds, and material-level prompting; and publishing it did not bring traffic just because it was AI-made animation. Making a go of AI knowledge videos is nowhere near as easy as people online claim—in the end, you still need a stroke of luck for the algorithm to hand you traffic.
 
 {{< bilibili id="BV1qc4P6GEt6" cid="43271260874" aid="117547500307998" >}}
