@@ -1,86 +1,44 @@
 ---
 title: "OS Lab: Linux System V IPC"
 linkTitle: Linux System V IPC
-description: "Learning Linux process communication while doing an OS lab: when to use message queues, shared memory, and semaphores, and how to write rock-paper-scissors with them."
+description: "Comparing Linux System V message queues, shared memory, and semaphores through an OS lab—the trade-offs, common API pitfalls, and two rock-paper-scissors designs."
 date: 2026-11-15
+lastmod: 2026-12-14
 draft: false
 tags: [study notes, operating systems, IPC, System V IPC]
 ---
 
-On November 15 I was working through an OS lab. The assignment asks for rock-paper-scissors over Linux IPC, a producer-consumer program with semaphores, and a networked version. While doing the lab, I also wanted to understand Linux process communication: what the three System V mechanisms are for, how to create and use them, and how rock-paper-scissors can be written with them.
+Processes created by `fork()` each get an isolated address space. Changing an ordinary global variable in one process does nothing in the other—isolation protects processes, while breaking casual sharing. To exchange data or coordinate turns, processes rely on a shared kernel channel, and System V IPC is one of the first interfaces you meet on Linux.
 
-Processes created with `fork()` each have their own address space. A variable in one process is invisible to the other. To exchange data, they need a kernel channel. System V IPC is the set of interfaces that comes up first in this lab.
+System V IPC comes in three flavors: message queues, shared memory, and semaphores. None is simply “more advanced”—they trade **convenience against speed**. Comparing two ways to write the OS lab's rock-paper-scissors game makes that concrete: a message queue gives you blocking synchronization in a few lines, while shared memory runs fastest but demands two semaphores to keep reads and writes from colliding.
 
 ![Linux System V IPC: message queues, shared memory, semaphores, rock-paper-scissors, and producer-consumer](cover.png)
-{caption="Message queues, shared memory, and semaphores, with rock-paper-scissors and producer-consumer"}
 
-## Why IPC Is Needed {#why-ipc}
+## Choosing Among the Three Mechanisms {#sysv-three}
 
-Separate address spaces protect processes, and they also break casual sharing. A parent cannot tell a child “scissors this round” through an ordinary global variable; each side only sees its own copy.
+Separating each mechanism's role first keeps the API arguments from blurring together:
 
-IPC leaves a place in the kernel that both sides can touch: a queue of messages, one physical memory region, or a semaphore that only counts and blocks. Rock-paper-scissors in this lab is exactly that problem: take turns, then read the other player's move.
+- **Message queues**: move typed, bounded data blocks. Senders drop messages into a kernel queue and receivers pull by type, giving you **decoupling and ordering**. The cost is copying into the kernel and back out, making it the slowest of the three—yet for small, discrete control messages like game moves, it is usually the least work.
+- **Shared memory**: the kernel carves out a physical region that processes map into their own address spaces with `shmat`. Writes show up on the other side immediately with **no kernel copy**, giving the highest speed. The catch is zero built-in synchronization: concurrent writes corrupt data unless you pair it with semaphores or your own locks.
+- **Semaphores**: **carry no payload**; at bottom they are a **counter plus a wait queue**. A semaphore holds an integer indicating how many resources remain or whether a gate is open. Processes update it via `semop` and sleep when nothing is available—ideal for concurrency limits or acting as a traffic light for shared memory.
 
-## Three System V Mechanisms {#sysv-three}
+## Message Queues: Typed Delivery, `msgsz`, and `EINTR` {#msg-api}
 
-Classic System V IPC has three main tools: message queues, semaphore sets, and shared memory segments. None is simply “better.” They trade convenience against speed.
+Think of a kernel message queue as a linked list of nodes tagged with `mtype`. Three calls cover the lifecycle: `msgget` creates or fetches a queue ID, `msgsnd` appends a message, and `msgrcv` removes a matching one.
 
-### Message Queues {#msg-queue-idea}
-
-A message queue moves bounded blocks of data. A process packs a typed message and leaves it with the kernel; the receiver can pull messages by type.
-
-The gain is **decoupling and order**. The sender does not wait for the receiver to be ready; messages line up in the kernel. The receiver can pick only the types it cares about. The cost is a copy into the kernel and another copy out, so this path is usually the slowest of the three.
-
-For a little discrete control traffic, such as exchanging one move per round, a message queue is often enough: a few lines of code, and the kernel handles queuing, blocking, and type filters.
-
-### Semaphores {#sem-idea}
-
-A semaphore itself **carries no business data**. It keeps an integer that means “how many resources are free” or “whether the gate is open.” Processes change that value with `semop`; if there is nothing left, the kernel puts the caller to sleep.
-
-Its core is a **counter plus a wait queue**, used to order access to a shared resource. If the goal is only “at most two processes may write the log,” a semaphore is enough. There is no need to reserve a large memory region for that.
-
-### Shared Memory {#shm-idea}
-
-Shared memory is a physical region the kernel carves out. Processes map it into their own address spaces with `shmat`. One process writes, the other sees it at once, with **no kernel copy** of the payload, so this path is usually the fastest.
-
-Speed comes with no built-in sync. If two processes write the same location at once, the data breaks. Shared memory needs a semaphore, or some other lock you provide.
-
-When throughput is high and latency matters, the copy cost of a message queue becomes hard to accept. Then shared memory pulls the speed up, and semaphores keep the read and write order under control.
-
-## Using Message Queues {#msg-api}
-
-Think of the kernel side as a list of typed messages. Processes append nodes or remove a node of a chosen type.
-
-| Function | Role |
-| --- | --- |
-| `msgget` | Create a queue, or get the id of an existing one |
-| `msgsnd` | Append one message |
-| `msgrcv` | Remove one message |
-
-The important field is `mtype`. `msgrcv` can ask for one type only. For example, `mtype=1` can mean player A's move and `mtype=2` player B's, so neither side reads the message it just sent.
-
-If the wanted type is missing and `IPC_NOWAIT` is not set, the caller sleeps until a matching message appears, a signal arrives, or the queue is deleted.
-
-### Creating a Queue and Choosing a Key {#msgget}
-
-```c
-int msqid = msgget(key, msgflg);
-```
-
-`key` tells the OS which IPC object you mean. Related processes often write:
+### 1. Creating and Sharing a Queue {#msgget}
 
 ```c
 int msqid = msgget(IPC_PRIVATE, IPC_CREAT | 0600);
 ```
 
-`IPC_PRIVATE` always creates a new object instead of looking up an existing one. `IPC_CREAT` is the create flag, and `0600` is the permission.
+`IPC_PRIVATE` always creates a brand-new object rather than looking up an existing one; `IPC_CREAT` requests creation, and `0600` sets permissions.
 
-The flow is: the parent creates the queue, keeps `msqid`, then calls `fork()`. The child inherits that id, and both sides use the same queue. The child does not create another queue and does not look one up by key.
+For parent and child processes, the standard flow is: **the parent creates the queue, gets `msqid`, and then calls `fork()`**. The child inherits that identifier directly and both sides share the same queue without looking up keys. Only unrelated processes need to agree on a shared key or derive one with `ftok()` from a path and project ID—and `ftok()` does not guarantee uniqueness, so collisions still matter in practice.
 
-Unrelated programs do not inherit `msqid`. They can agree on an ordinary key, or build one with `ftok()` from a path and a project id. `ftok()` is not guaranteed unique, so collisions still matter in practice.
+### 2. Struct Layout, Payload Size, and Typed Receive {#msgsnd-msgrcv}
 
-### Message Layout and Send / Receive {#msgsnd-msgrcv}
-
-System V requires the first field of the message struct to be a `long` message type, and the value must be positive when sending. The kernel does not know your other members; it only reads that leading `long` by convention:
+System V requires the first field of your message struct to be a `long` message type, positive when sending. The kernel knows nothing about your other fields; it simply reads that leading `long` by convention:
 
 ```c
 struct Message {
@@ -90,31 +48,29 @@ struct Message {
 };
 ```
 
-On send, `msgsz` is the body length and **does not** include `mtype`:
+Watch one classic trap: **`msgsz` counts only the payload bytes and excludes the leading `mtype`**. Passing `0` for `msgflg` keeps the default behavior—blocking if the queue is full:
 
 ```c
 msgsnd(msqid, msg, sizeof(struct Message) - sizeof(long), 0);
 ```
 
-`msgflg` of `0` means the default: the sender may block if the queue is full.
-
-Receive adds `msgtyp`, which chooses the type:
+On the receive side, `msgrcv` adds `msgtyp` to select which message to pull. Assigning `mtype = 1` to player A's moves and `mtype = 2` to player B's keeps either side from reading its own message back:
 
 | `msgtyp` | Meaning |
 | --- | --- |
-| `0` | First message in the queue, any type |
+| `0` | First message in the queue, regardless of type |
 | `> 0` | First message whose type equals that value |
-| `< 0` | Among messages whose type is at most the absolute value, the one with the smallest type |
+| `< 0` | Among messages with type ≤ abs(`msgtyp`), the one with the smallest type |
 
-Negative `msgtyp` exists so a receiver can take higher-priority types first, instead of always following send order. Urgent, normal, and low-priority work can use different `mtype` values.
+Why allow negative `msgtyp`? It lets you **dequeue by priority** instead of strict FIFO order. Assign smaller `mtype` values to urgent tasks and larger ones to normal or low-priority work, and a negative `msgtyp` always pulls the highest-priority pending message first.
 
-### What Happens When a Signal Interrupts {#eintr}
+If no matching message is queued and `IPC_NOWAIT` is not set, the caller sleeps until a match arrives, a signal interrupts it, or the queue is removed.
 
-While blocked in `msgsnd` or `msgrcv`, the process is not spinning. The kernel parks it on a wait queue and runs other ready work. A matching message means the original wait condition is met. A signal means a new event needs a response now.
+### 3. Retry on Signals and Remove When Done {#eintr}
 
-A signal handler is still code of that same process. If the process is blocked, the kernel must wake it first so it can run the handler. After the handler returns, the original call often comes back as `-1` with `errno` set to `EINTR`, meaning the call was interrupted before it finished.
+A process blocked in `msgsnd` or `msgrcv` is not spinning—the kernel parks it on a wait queue and schedules other ready work. A matching message satisfies the original wait; an incoming signal, however, forces the kernel to wake the process so it can run its own signal handler. Once the handler returns, the interrupted syscall usually comes back as `-1` with `errno == EINTR`.
 
-The usual pattern is to retry on `EINTR` and fail on other errors:
+The safe pattern is simple: **retry on `EINTR`, fail on anything else**:
 
 ```c
 while (msgsnd(...) == -1) {
@@ -125,17 +81,15 @@ while (msgsnd(...) == -1) {
 }
 ```
 
-### Delete the Queue When Done {#msg-rm}
+Finally, message queues live in the kernel and outlive the parent process. Always delete them explicitly so IPC resources do not leak:
 
 ```c
 msgctl(msqid, IPC_RMID, NULL);
 ```
 
-Message queues live in the kernel. They do not vanish when the parent exits. Leaving them behind leaks IPC resources.
+## Shared Memory: Getting an ID Is Not Mapping Yet {#shm-api}
 
-## Using Shared Memory {#shm-api}
-
-`shmget` creates or looks up a shared segment. It returns an id `shmid`, not a usable pointer yet:
+`shmget` creates or fetches a shared segment, returning an identifier `shmid`—**not a pointer you can read or write yet**:
 
 ```c
 int shmid = shmget(IPC_PRIVATE,
@@ -143,29 +97,21 @@ int shmid = shmget(IPC_PRIVATE,
                    IPC_CREAT | 0600);
 ```
 
-Every process has its own virtual address space. After the kernel owns the segment, `shmat` maps it into the current process so you get a pointer:
+Each process has its own virtual address space, so you still call `shmat` to map the segment and get a usable pointer (`(void *)-1` on failure):
 
 ```c
 struct SharedData *shared = shmat(shmid, NULL, 0);
 ```
 
-Mapping failure returns `(void *)-1`. If the parent maps before `fork()`, the child inherits that mapping. The calls can also happen after `fork()`, with each side attaching the same `shmid`.
+If the parent calls `shmat` before `fork()`, the child inherits the mapping; alternatively, parent and child can each attach the same `shmid` after `fork()`. Cleanup takes two steps: detach with `shmdt`, then remove the segment with `shmctl(..., IPC_RMID, ...)`.
 
-Detach with `shmdt`, then remove the segment with `shmctl(..., IPC_RMID, ...)`.
+## Semaphores: Wrapping P / V and How Linux Differs From Textbooks {#sem-api}
 
-## Using Semaphores {#sem-api}
-
-### Create and Initialize {#semget}
+Create a set of two semaphores with `semget` so the child inherits `semid` across `fork()`, then initialize each index with `semctl` and `SETVAL`:
 
 ```c
 int semid = semget(IPC_PRIVATE, 2, IPC_CREAT | 0600);
-```
 
-The `2` means the set holds two semaphores. After the parent creates it, the child inherits `semid` through `fork()`.
-
-Initial values come from `semctl`. `SETVAL` sets one semaphore by index; the argument is often passed through `union semun`:
-
-```c
 union semun {
     int val;
     struct semid_ds *buf;
@@ -178,11 +124,7 @@ semctl(semid, 0, SETVAL, arg);
 semctl(semid, 1, SETVAL, arg);
 ```
 
-### P and V {#pv}
-
-The real work is `semop`. One operation is described by `struct sembuf`: which semaphore, how much to add or subtract, and which flags.
-
-I wrap the common add and subtract as `sem_change`, then as P and V:
+`semop` does the actual increment or decrement using `struct sembuf` (which index, how much to change, and flags). Wrapping `semop` with `EINTR` retry into `sem_change`, then exposing `P` and `V`, keeps call sites clean:
 
 ```c
 int sem_change(int semid, unsigned short num, short op)
@@ -209,37 +151,11 @@ int V(int semid, unsigned short num)
 }
 ```
 
-The kernel value must not go negative under a P. When there is no resource left, the process waits instead of driving `semval` below zero.
+One detail often trips people coming straight from textbooks: **textbooks frequently store the count of waiting processes as a negative semaphore value, whereas Linux System V never lets P drive a semaphore below zero.** When no resource is available, the kernel puts the process on an internal wait queue instead of making `semval` negative. On Linux, **0 is legal and negatives are not**—same synchronization semantics, different bookkeeping.
 
-### Textbook Negatives and Linux Wait Queues {#sem-negative}
+## Back to Rock-Paper-Scissors: Comparing Both Designs {#rps}
 
-Textbooks often record waiting processes as a negative semaphore value. Linux System V does not need that: the kernel keeps its own wait queue. So **0 is legal, and negatives are not**. Both descriptions talk about the same sync idea; they bookkeep differently.
+Putting these mechanisms back into the rock-paper-scissors lab makes the trade-off immediate:
 
-## Two Designs for Rock-Paper-Scissors {#rps}
-
-From an engineering angle, a message queue is the clearer fit: send a move, receive the other move, then score. Shared memory plus semaphores exercises both the shared table and the traffic light. I planned both.
-
-### Message Queue {#rps-msg}
-
-The parent creates the queue, then `fork()`. The parent is player A: each round it draws a move and sends it. The child is player B: after reading A's move, it draws its own and sends it back. The parent scores the round. After several rounds it prints the totals and deletes the queue.
-
-No extra semaphore is required here. Blocking in `msgsnd` and `msgrcv` already means “read after the other side has written.” Different `mtype` values keep each side from reading its own message.
-
-### Shared Memory Plus Semaphores {#rps-shm}
-
-The shared segment holds both moves and the round number. Two semaphores guard the two directions:
-
-- After A writes, wake B to read
-- After B writes, wake A to read
-
-Without those semaphores, shared memory is only bare storage both sides can touch, and the timing of reads and writes can still collide.
-
-## Review {#review}
-
-This pass folds System V IPC into three lines:
-
-1. Message queues fit small bounded control messages, and the type field can filter them.
-2. Shared memory is fastest, but you must handle sync yourself.
-3. Semaphores do not carry payload; they only count and wait. On Linux the waiters live in a kernel wait queue, not in a negative counter.
-
-Rock-paper-scissors can sync with a message queue alone, or with shared memory plus two direction semaphores.
+- **Message queue version**: the parent creates a queue and calls `fork()`. As player A, the parent sends a random move each round; as player B, the child reads A's move and sends its own back; the parent scores each round, prints the totals, and deletes the queue. **No extra semaphores are needed**—blocking in `msgsnd` and `msgrcv` enforces “read after the other side writes,” and distinct `mtype` values keep each player from reading its own move.
+- **Shared memory + semaphore version**: shared memory acts as a shared table holding both moves and the round number, while two semaphores act as traffic lights—one signaling “A finished writing, B may read,” and the other signaling “B finished writing, A may read.” Without those two semaphores, shared memory is bare storage both sides can touch at once, and reads and writes collide immediately.

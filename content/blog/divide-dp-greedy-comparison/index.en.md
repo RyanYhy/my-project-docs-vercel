@@ -1,51 +1,46 @@
 ---
 title: "Divide and Conquer, Dynamic Programming, and Greedy"
 linkTitle: Divide, DP, Greedy
-description: "Recursion is a tool and the three methods are ideas. Then separate divide and conquer, dynamic programming, and greedy by how their subproblems relate."
+description: "Recursion is a tool and the three methods are ideas. Separate divide and conquer, dynamic programming, and greedy by whether subproblems overlap and whether choices ever backtrack."
 date: 2026-11-22
+lastmod: 2026-12-14
 draft: false
 tags: [study notes, algorithms, divide and conquer, dynamic programming, greedy]
 ---
 
-On November 22 I put divide and conquer, dynamic programming, and greedy side by side. The three names are often mentioned together, but they do not solve the same kind of problem. I want to see what each one does first, then decide which one fits a given problem.
+Divide and conquer, dynamic programming, and greedy show up together all the time—and usually get tangled up with recursion—making it easy to blank out when facing a new problem. One line clears up most of the confusion: **recursion is only a coding technique (a tool), while divide and conquer, dynamic programming, and greedy are problem-solving ideas**. Telling the three ideas apart comes down to **whether subproblems repeat, and whether each step's choice ever looks back**.
 
 ![Divide and conquer, dynamic programming, and greedy: three roads at a crossing](cover.png)
-{caption="Divide and conquer, dynamic programming, and greedy are three roads for the same problem"}
 
-## Recursion Is a Tool, the Three Are Ideas {#tool-and-idea}
+## Separate Recursion First: Tool vs. Idea {#tool-and-idea}
 
-Recursion is a **tool**. Divide and conquer, dynamic programming, and greedy are **ideas**.
+Recursion is just a way to write code: a function calls itself. Divide and conquer can be written recursively, and dynamic programming can be written as recursion with memoization. Seeing a recursive function does not tell you which idea is underneath. Setting the tool aside, here is how the three ideas themselves differ.
 
-Recursion is only a way of writing code: a function calls itself. Divide and conquer can be written with recursion, and dynamic programming can be written with recursion plus memoization. So seeing recursion does not tell me which idea is being used. What I compare below are the three ideas themselves.
+## What Each Idea Solves {#three-ideas}
 
-## Divide and Conquer: Split, Solve, Merge {#divide}
+### Divide and Conquer: Split Independent Work, Then Merge {#divide}
 
-The essence of divide and conquer is **splitting the problem**. The original problem is split into several smaller subproblems that have the same structure and are independent of each other (they do not overlap). Each one is solved, and the results are merged.
+The core of divide and conquer is **splitting the problem**. You break the original problem into smaller subproblems of the same structure that are independent (non-overlapping), solve each one, and merge the results.
 
-It fits problems with large input: after the split, the two sides do not interfere with each other, and the merge cost has to be low enough. “Low enough” is relative to what the split saves. In the closest-pair problem, for example, the merge only checks a few points in the strip near the dividing line, which is what keeps each level linear. I wrote that step up in [Quoit Design](../quoit-design-closest-pair/).
+It fits large inputs where the split halves do not interfere with each other and merging stays cheap relative to what the split saves. In the closest-pair problem, for instance, the merge step only checks a few points inside a narrow strip around the dividing line, keeping each level linear—a step covered in [Quoit Design](../quoit-design-closest-pair/).
 
-## Dynamic Programming: Save the Subproblem Answers {#dp}
+### Dynamic Programming: Cache Subproblems to Eliminate Repeated Work {#dp}
 
-The essence of dynamic programming is **removing repeated computation**. After the problem is split, many subproblems may overlap, so the same subproblem is solved again and again. Dynamic programming saves each subproblem's answer and looks it up in a table instead of recomputing it.
+When splitting a problem produces many overlapping subproblems, plain recursion ends up solving the exact same state over and over. The core of dynamic programming is **eliminating repeated computation**: save each subproblem's result and look it up next time.
 
-It needs two conditions: overlapping subproblems, and optimal substructure, meaning an optimal answer to the original problem can be built from optimal answers to its subproblems.
+Dynamic programming requires two conditions: overlapping subproblems and optimal substructure (an optimal solution to the whole problem can be built from optimal solutions to its subproblems). That makes it a natural fit for finding extremes, counts, or feasibility when plain recursion would repeat massive work.
 
-It fits problems that ask for an extreme value, a count, or whether something is feasible, where plain recursion would repeat a lot of work.
+### Greedy: Take the Local Best and Never Look Back {#greedy}
 
-## Greedy: Take the Local Best at Each Step, Never Go Back {#greedy}
+Greedy does not rely on splitting and combining subproblems. It walks forward along one path, picks the local optimum at every step, and never revisits an earlier decision.
 
-A greedy algorithm picks the best local choice at every step, and once a choice is made it does not go back and change it.
+Because it never backtracks, greedy demands a stricter guarantee: every local best must lead to the global best. When that premise breaks, greedy still produces a valid answer, just not necessarily an optimal one.
 
-Because it never goes back, its correctness depends on an extra condition: at every step, the local best must eventually lead to the global best. When that condition fails, greedy only returns some answer, not necessarily an optimal one.
+## How to Pick When Facing a Problem {#compare}
 
-## How the Three Differ {#compare}
+Standing in front of a concrete problem, the decision tree is straightforward:
 
-All three are about subproblems, so I tell them apart by how the subproblems relate.
+- First check whether splitting creates **overlapping subproblems**: if they stay independent and merging is cheap, use divide and conquer; if they overlap heavily and recursion repeats work, store the answers and use dynamic programming.
+- If the problem does not need subproblem combination and you can commit to the best local move at each step, verify first that local optimality implies global optimality—if it holds, go greedy.
 
-If the subproblems do not overlap, I split, solve each, and merge: divide and conquer. If the subproblems overlap heavily, I save their answers and look them up: dynamic programming. Greedy does not rely on that kind of split. It moves along one path, makes a choice at each step, and does not change a choice once it is made.
-
-Divide and conquer and dynamic programming both make the problem smaller. The difference is whether the resulting subproblems repeat.
-
-## Summary {#summary}
-
-Recursion is only a way of writing code. Divide and conquer, dynamic programming, and greedy are ways of solving problems. When I get a problem, I first look at how its subproblems relate: if they do not overlap, split, solve, and merge, which is divide and conquer. If they overlap heavily and plain recursion would repeat work, save the subproblem answers, which is dynamic programming. If I can take the current best at every step and never go back, that is greedy, and I first have to check that the local best really leads to the global best.
+Separate recursion from the underlying idea, then cut along those two questions—do subproblems overlap, and do choices ever backtrack—and the three methods stop blurring together.
