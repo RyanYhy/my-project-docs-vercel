@@ -17,7 +17,7 @@ Stranger still, switching to another network egress let TCP connect right away, 
 > [!NOTE]
 > Placeholders such as `ip1`, `<port1>`, `<exit-a>`, and `<exit-b>` in this post are fictional.
 
-## Narrowing It Down to the TCP Handshake {#narrow-down}
+## Narrowing to TCP Handshake {#narrow-down}
 
 Network equipment handles ICMP and TCP separately. A ping reply only shows the host is up and the ICMP route roughly works. Web traffic and SSH rely on TCP, which begins with a three-way handshake. When handshake packets get dropped mid-flight, the client simply waits until it times out instead of returning “connection refused.”
 
@@ -60,7 +60,7 @@ local machine → local NAT / router → ISP network → provider upstream firew
 
 Because switching egress fixed TCP immediately, different sources hitting the same machine behaved differently. **An abnormal egress path or upstream filtering against the source address** became the top suspect.
 
-## Getting Past SSH and Capturing on Both Ends {#capture}
+## Two-End Packet Capture {#capture}
 
 When the whole TCP path is timing out, ordinary SSH cannot get in. Fortunately, the cloud panel's **VNC / web console** runs over the VM console channel rather than the broken TCP route. Once logged in there, I verified the services and local firewall first:
 
@@ -109,7 +109,7 @@ The drop sat squarely on the return path between the server's outbound NIC and m
 
 One personal aside here: I had done Wireshark labs in a computer-networks class before, mostly following a handout to capture packets between a VM and the host without much motivation. Running into a real case where TCP was half-alive yet refused to connect finally made the point of watching both ends of a handshake click.
 
-## December 9: It Recovered Without Any Config Change {#recovered}
+## Recovery on December 9 {#recovered}
 
 Before I could dig further into the return path, I tested again on December 9—the port probe passed and SSH logged straight in. Server-side configuration had barely changed. The only difference was that the same phone hotspot's public egress IP had shifted from `<exit-a>` to `<exit-b>`.
 

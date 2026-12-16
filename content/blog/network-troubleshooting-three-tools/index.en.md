@@ -20,13 +20,13 @@ To actually narrow down “cannot connect,” chain three tools from coarse to s
 ![Order of the three tools](tools-flow.png)
 {caption="First check reachability, then the path in between, then a specific port"}
 
-## 1. ping: Check Whether the Host Is Alive {#ping}
+## ping: Reachability {#ping}
 
 `ping` checks whether a destination is reachable, along with round-trip latency and packet loss.
 
 There is one boundary to keep in mind: it uses **ICMP**. A successful ping only means the host is online and the ICMP path is up—it says nothing about whether TCP services on ports 22, 80, or 8080 can connect.
 
-## 2. Traceroute: See Which Hop Slows Down or Drops {#traceroute}
+## Traceroute: Route Path {#traceroute}
 
 `ping` gives only an end-to-end answer without showing what sits in between. `Traceroute` increments TTL hop by hop to probe routers along the path, listing every hop and its response time so you can spot where latency spikes or where the route breaks.
 
@@ -39,7 +39,7 @@ Each output line represents one hop: the first column is the hop number, the nex
 
 Watch out for a common false alarm: **seeing `*` on intermediate hops does not automatically mean a failure.** Many routers intentionally rate-limit or ignore ICMP probes while forwarding regular traffic fine. Look at whether later hops recover and whether latency jumps sharply before blaming a route segment or cross-ISP link.
 
-## 3. NC / Test-NetConnection: Verify a Specific Port {#nc}
+## NC / Test-NetConnection: Ports {#nc}
 
 Once the route looks fine, test the service itself. One server may run SSH on port 22, web services on 80 and 443, and your own app on port 8080. `ping` cannot test those ports, whereas Netcat (NC) and `Test-NetConnection` test directly whether TCP (and UDP with NC) can connect—making them the right tool whenever ping works but a service times out or a firewall may be blocking a port.
 
@@ -55,7 +55,7 @@ When NC is available locally, probe a port directly with:
 nc -vz 192.168.1.100 8080
 ```
 
-### A Minimal TCP Two-Way Demo with NC {#nc-demo}
+### Minimal NC Two-Way Demo {#nc-demo}
 
 Beyond port probes, NC can spin up a tiny two-way TCP exchange to confirm basic transport between two machines:
 

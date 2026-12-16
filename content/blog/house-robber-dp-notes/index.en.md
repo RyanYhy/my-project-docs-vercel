@@ -14,7 +14,7 @@ This post walks through a plain 1D DP workflow using [LeetCode 198, House Robber
 
 ![A row of houses along a street and a small robot with a notebook](cover.png)
 
-## From Backtracking to the dp Array {#from-backtrack}
+## From Backtracking to DP {#from-backtrack}
 
 Start by thinking with backtracking, usually anchored at the start or the end where states are easiest to read. Think of climbing stairs: the next state depends only on the previous state, not on which route got you there.
 
@@ -37,7 +37,7 @@ My mental model is this: a dp array usually stores an optimal value (a max or mi
 
 That drops time complexity from O(2^n) to O(n), at the cost of an O(n) dp array.
 
-## Space Optimization: Whether to Simplify Further {#rolling}
+## Space Optimization Trade-Off {#rolling}
 
 Looking back at the finished recurrence, each step only reads the previous two states. In theory, keeping just two rolling variables—`before` and `before before`—brings space down to O(1).
 

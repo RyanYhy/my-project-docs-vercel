@@ -14,7 +14,7 @@ This post traces 0-1 knapsack from backtracking to its 2D table first, then answ
 
 ![An open backpack, a few items of different sizes, and an empty table](cover.png)
 
-## 0-1 Knapsack: Why the State Gains a Dimension {#from-brute}
+## 2D State in 0-1 Knapsack {#from-brute}
 
 The setup: you have n items, where item i has volume `w[i]` and value `v[i]`. Each item can be chosen at most once. Find the maximum total value without exceeding capacity c.
 
@@ -43,7 +43,7 @@ A small table makes the fill order obvious. Take 3 items and capacity 5, with `(
 
 With zero capacity or zero items, value must be 0, so row 0 and column 0 initialize to 0. Filling from top-left to bottom-right lands the final answer at `dp[n][c]`.
 
-## Why Longest Increasing Subsequence Does Not Need 2D dp {#lis-doubt}
+## Why LIS Needs Only 1D {#lis-doubt}
 
 Following “two conditions mean 2D” raises an immediate doubt. [LeetCode 300, Longest Increasing Subsequence (LIS)](https://leetcode.cn/problems/longest-increasing-subsequence/)—find the length of the longest strictly increasing subsequence in `nums` (for `[10,9,2,5,3,7,101,18]`, `[2,3,7,101]` gives length 4)—also seems to involve two things: considering prefixes from 0 to i-1, and knowing the current largest value. Why does the classic solution use only a 1D array?
 
@@ -59,7 +59,7 @@ By baking **ending at `nums[i]`** straight into the definition, you no longer tr
 
 Maximum subarray sum uses the exact same move: defining `dp[i]` as the maximum subarray sum ending at `nums[i]` fixes the endpoint so one dimension is enough.
 
-## A Checklist for Future DP Problems {#checklist}
+## DP Dimension Checklist {#checklist}
 
 Running through these four steps keeps DP dimensions from getting muddled:
 

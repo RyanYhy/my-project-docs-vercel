@@ -14,7 +14,7 @@ I planned a 14-stage script and stopped after stage 2 (1 minute 12 seconds total
 
 ![Filming a Quoit Design vibe video in front of a neon voxel stall](cover.png)
 
-## Starting With a Brief, Then Hitting Models and Cost {#cost}
+## Brief, Models, and Cost {#cost}
 
 Before generating anything, I wrote down four standing requirements to hand to the model every time:
 
@@ -29,7 +29,7 @@ That hit a wall immediately. An earlier project introduction I made for a classm
 
 To see what real Opus 5.5 could do, I called it inside Claude Code through a relay with a detailed shot-by-shot script. Before that first 10-second cut was even finished, the bill had already hit 10 yuan. Finishing the whole video at that rate would blow far past the 5 to 6 yuan rumor, so I stopped using it for the full piece.
 
-## Switching to the Cursor API: Cheaper per Call, Still Slow and Token-Heavy {#time-and-quota}
+## Cursor API: Time and Quota {#time-and-quota}
 
 Dropping pay-per-token calls, I stayed in Claude Code and switched to the API provided by Cursor in auto mode. Auto mode does not label which model runs underneath, though for a fairly complex task like this it generally routes to its strongest in-house model, Grok 4.7 high.
 
@@ -37,7 +37,7 @@ That kept direct cash spend down, but the hidden costs surfaced right away. Even
 
 Token usage was just as steep. Out of 14 planned stages, finishing just stage 1 and stage 2 (1 minute 12 seconds) consumed more than 40% of a week's Cursor allowance. Video generation eats quota fast.
 
-## Fixing the Visuals Meant Turning Impressions Into Shot Parameters {#prompt}
+## Writing Specific Visual Prompts {#prompt}
 
 The first cut went through four or five revisions. The clearest takeaway from that loop was simple: **vague feedback does not move the model toward what you want.**
 
@@ -59,7 +59,7 @@ Generating from that spec made the opening dramatically clearer. Here is the exa
 - 地面套圈区强化：将摊位前方的矩形地毯改为带有发光网格刻度线的 3D 赛博电子地垫，为后续“地面生成玩具点集”的算法动画留出高亮视觉中心。
 ```
 
-## After Publishing: Traffic Poured Cold Water on the Rest {#result}
+## Traffic After Publishing {#result}
 
 Visually, the final version of those first two stages looked acceptable to me. I uploaded it to Bilibili on November 3 and later posted it on Douyin as well.
 

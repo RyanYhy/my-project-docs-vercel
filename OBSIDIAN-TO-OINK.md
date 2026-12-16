@@ -4,7 +4,7 @@
 > 用法示例：`请读 @my-project-docs/OBSIDIAN-TO-OINK.md，把 xxx 整理成博客/文档`  
 >  
 > **Obsidian 源稿位置**（只读，除非用户明确要求修改）：  
-> `D:\MyData\yhy\10tool\obsidian\storage\obsidian\`  
+> `D:\MyData\yhy\6data\obsidian_data\`  
 > **发布目标**：`my-project-docs/content/`（Oink / Hugo）
 
 最后更新：2026-12-09（补充 Obsidian `[[双链]]`：无对应博客则默认并入正文）

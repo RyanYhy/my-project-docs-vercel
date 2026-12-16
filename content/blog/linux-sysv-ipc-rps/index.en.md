@@ -14,7 +14,7 @@ System V IPC comes in three flavors: message queues, shared memory, and semaphor
 
 ![Linux System V IPC: message queues, shared memory, semaphores, rock-paper-scissors, and producer-consumer](cover.png)
 
-## Choosing Among the Three Mechanisms {#sysv-three}
+## Choosing a Mechanism {#sysv-three}
 
 Separating each mechanism's role first keeps the API arguments from blurring together:
 
@@ -22,11 +22,11 @@ Separating each mechanism's role first keeps the API arguments from blurring tog
 - **Shared memory**: the kernel carves out a physical region that processes map into their own address spaces with `shmat`. Writes show up on the other side immediately with **no kernel copy**, giving the highest speed. The catch is zero built-in synchronization: concurrent writes corrupt data unless you pair it with semaphores or your own locks.
 - **Semaphores**: **carry no payload**; at bottom they are a **counter plus a wait queue**. A semaphore holds an integer indicating how many resources remain or whether a gate is open. Processes update it via `semop` and sleep when nothing is available—ideal for concurrency limits or acting as a traffic light for shared memory.
 
-## Message Queues: Typed Delivery, `msgsz`, and `EINTR` {#msg-api}
+## Message Queues {#msg-api}
 
 Think of a kernel message queue as a linked list of nodes tagged with `mtype`. Three calls cover the lifecycle: `msgget` creates or fetches a queue ID, `msgsnd` appends a message, and `msgrcv` removes a matching one.
 
-### 1. Creating and Sharing a Queue {#msgget}
+### Creation and Sharing {#msgget}
 
 ```c
 int msqid = msgget(IPC_PRIVATE, IPC_CREAT | 0600);
@@ -36,7 +36,7 @@ int msqid = msgget(IPC_PRIVATE, IPC_CREAT | 0600);
 
 For parent and child processes, the standard flow is: **the parent creates the queue, gets `msqid`, and then calls `fork()`**. The child inherits that identifier directly and both sides share the same queue without looking up keys. Only unrelated processes need to agree on a shared key or derive one with `ftok()` from a path and project ID—and `ftok()` does not guarantee uniqueness, so collisions still matter in practice.
 
-### 2. Struct Layout, Payload Size, and Typed Receive {#msgsnd-msgrcv}
+### Layout and Typed Receive {#msgsnd-msgrcv}
 
 System V requires the first field of your message struct to be a `long` message type, positive when sending. The kernel knows nothing about your other fields; it simply reads that leading `long` by convention:
 
@@ -66,7 +66,7 @@ Why allow negative `msgtyp`? It lets you **dequeue by priority** instead of stri
 
 If no matching message is queued and `IPC_NOWAIT` is not set, the caller sleeps until a match arrives, a signal interrupts it, or the queue is removed.
 
-### 3. Retry on Signals and Remove When Done {#eintr}
+### Signal Retry and Cleanup {#eintr}
 
 A process blocked in `msgsnd` or `msgrcv` is not spinning—the kernel parks it on a wait queue and schedules other ready work. A matching message satisfies the original wait; an incoming signal, however, forces the kernel to wake the process so it can run its own signal handler. Once the handler returns, the interrupted syscall usually comes back as `-1` with `errno == EINTR`.
 
@@ -87,7 +87,7 @@ Finally, message queues live in the kernel and outlive the parent process. Alway
 msgctl(msqid, IPC_RMID, NULL);
 ```
 
-## Shared Memory: Getting an ID Is Not Mapping Yet {#shm-api}
+## Shared Memory {#shm-api}
 
 `shmget` creates or fetches a shared segment, returning an identifier `shmid`—**not a pointer you can read or write yet**:
 
@@ -105,7 +105,7 @@ struct SharedData *shared = shmat(shmid, NULL, 0);
 
 If the parent calls `shmat` before `fork()`, the child inherits the mapping; alternatively, parent and child can each attach the same `shmid` after `fork()`. Cleanup takes two steps: detach with `shmdt`, then remove the segment with `shmctl(..., IPC_RMID, ...)`.
 
-## Semaphores: Wrapping P / V and How Linux Differs From Textbooks {#sem-api}
+## Semaphores {#sem-api}
 
 Create a set of two semaphores with `semget` so the child inherits `semid` across `fork()`, then initialize each index with `semctl` and `SETVAL`:
 
@@ -153,7 +153,7 @@ int V(int semid, unsigned short num)
 
 One detail often trips people coming straight from textbooks: **textbooks frequently store the count of waiting processes as a negative semaphore value, whereas Linux System V never lets P drive a semaphore below zero.** When no resource is available, the kernel puts the process on an internal wait queue instead of making `semval` negative. On Linux, **0 is legal and negatives are not**—same synchronization semantics, different bookkeeping.
 
-## Back to Rock-Paper-Scissors: Comparing Both Designs {#rps}
+## Rock-Paper-Scissors Designs {#rps}
 
 Putting these mechanisms back into the rock-paper-scissors lab makes the trade-off immediate:
 
